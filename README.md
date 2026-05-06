@@ -57,3 +57,7 @@ wrangler secret put SPOTIFY_REFRESH_TOKEN
 
 - CORS is currently limited to `https://arienr.github.io` and `http://localhost:5173`.
 - Letterboxd data is fetched from the public RSS feed for `ArienR`.
+
+## Example usage:
+- https://arienr.github.io/music
+- https://arienr.github.io/movies
