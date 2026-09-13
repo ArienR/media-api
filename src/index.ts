@@ -1,4 +1,4 @@
-import { SpotifyTokenResponse, SpotifyTopResponse, LetterboxdEntry } from './types/types';
+import { SpotifyTokenResponse, SpotifyTopResponse, LetterboxdEntry, LetterboxdReview } from './types/types';
 
 function errorResponse(message: string, status: number, details?: unknown): Response {
 	return new Response(JSON.stringify({ error: message, details }), {
@@ -87,6 +87,33 @@ function extractPosterUrl(description: string): string {
 	return match ? match[1] : '';
 }
 
+function decodeHtml(value: string): string {
+	const named: Record<string, string> = {
+		'&amp;': '&',
+		'&apos;': "'",
+		'&gt;': '>',
+		'&lt;': '<',
+		'&nbsp;': ' ',
+		'&quot;': '"',
+	};
+	return value
+		.replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+		.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(parseInt(code, 10)))
+		.replace(/&(amp|apos|gt|lt|nbsp|quot);/g, (entity) => named[entity]);
+}
+
+function extractReviewText(description: string): string {
+	return decodeHtml(
+		description
+			.replace(/<p>\s*<img\b[^>]*>\s*<\/p>/gi, '')
+			.replace(/<br\s*\/?\s*>/gi, '\n')
+			.replace(/<\/p\s*>/gi, '\n\n')
+			.replace(/<[^>]*>/g, ''),
+	)
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+}
+
 async function handleLetterboxd(request: Request): Promise<Response> {
 	let xml: string;
 	try {
@@ -113,8 +140,25 @@ async function handleLetterboxd(request: Request): Promise<Response> {
 		poster: extractPosterUrl(extractTagValue(item, 'description')),
 		tmdbId: extractTagValue(item, 'tmdb:movieId'),
 	}));
+	const reviews: LetterboxdReview[] = itemMatches
+		.filter((item) => extractTagValue(item, 'guid').startsWith('letterboxd-review-'))
+		.map((item) => {
+			const description = extractTagValue(item, 'description');
+			return {
+				id: extractTagValue(item, 'guid'),
+				title: extractTagValue(item, 'letterboxd:filmTitle'),
+				year: extractTagValue(item, 'letterboxd:filmYear'),
+				rating: extractTagValue(item, 'letterboxd:memberRating'),
+				watchedDate: extractTagValue(item, 'letterboxd:watchedDate'),
+				publishedAt: extractTagValue(item, 'pubDate'),
+				letterboxdUrl: extractTagValue(item, 'link'),
+				poster: extractPosterUrl(description),
+				tmdbId: extractTagValue(item, 'tmdb:movieId'),
+				review: extractReviewText(description),
+			};
+		});
 
-	return new Response(JSON.stringify({ entries }), { headers: corsHeaders(request) });
+	return new Response(JSON.stringify({ entries, reviews }), { headers: corsHeaders(request) });
 }
 
 export default {

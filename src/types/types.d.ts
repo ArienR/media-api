@@ -17,3 +17,9 @@ export interface LetterboxdEntry {
 	poster: string;
 	tmdbId: string;
 }
+
+export interface LetterboxdReview extends LetterboxdEntry {
+	id: string;
+	publishedAt: string;
+	review: string;
+}
