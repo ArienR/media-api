@@ -1,6 +1,6 @@
 # media-api
 
-A small Cloudflare Worker that exposes JSON endpoints for Spotify top artists/tracks and recent Letterboxd activity.
+A small Cloudflare Worker that exposes JSON endpoints for Spotify top artists/tracks and recent Letterboxd diary entries and reviews.
 
 ## Endpoints
 
@@ -59,5 +59,6 @@ wrangler secret put SPOTIFY_REFRESH_TOKEN
 - Letterboxd data is fetched from the public RSS feed for `ArienR`.
 
 ## Example usage:
+
 - https://arienr.github.io/music
 - https://arienr.github.io/movies
